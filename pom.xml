@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <!-- 4.2 (Spring Framework 7.1) is the first version supporting the QUERY method -->
+        <version>4.2.0-RC1</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>hu.unideb.inf</groupId>
+    <artifactId>restful-shakespeare</artifactId>
+    <version>0.3.0-SNAPSHOT</version>
+    <name>RESTful Shakespeare</name>
+    <description>A hypermedia REST API serving the text of Shakespeare's plays in XML, with XPath queries via the HTTP QUERY method and bookmarks for authenticated users, described by OpenAPI</description>
+
+    <properties>
+        <java.version>21</java.version>
+        <basex.version>12.4</basex.version>
+        <commons-text.version>1.15.0</commons-text.version>
+        <springdoc.version>3.2.0</springdoc.version>
+        <springdoc-maven-plugin.version>1.6</springdoc-maven-plugin.version>
+        <therapi.version>0.16.0</therapi.version>
+        <exec.mainClass>hu.unideb.inf.shakespeare.RestfulShakespeareApplication</exec.mainClass>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc</artifactId>
+        </dependency>
+        <dependency>
+            <!-- HTTP Basic authentication for the bookmarks -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security</artifactId>
+        </dependency>
+        <dependency>
+            <groupId>org.basex</groupId>
+            <artifactId>basex</artifactId>
+            <version>${basex.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-text</artifactId>
+            <version>${commons-text.version}</version>
+        </dependency>
+        <dependency>
+            <!-- OpenAPI description at /v3/api-docs, Swagger UI at /swagger-ui.html -->
+            <groupId>org.springdoc</groupId>
+            <artifactId>springdoc-openapi-starter-webmvc-ui</artifactId>
+            <version>${springdoc.version}</version>
+        </dependency>
+        <dependency>
+            <!-- Reads the Javadoc comments saved by therapi-runtime-javadoc-scribe
+                 (see maven-compiler-plugin); springdoc-openapi uses them as
+                 descriptions in the OpenAPI description -->
+            <groupId>com.github.therapi</groupId>
+            <artifactId>therapi-runtime-javadoc</artifactId>
+            <version>${therapi.version}</version>
+        </dependency>
+
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-webmvc-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <!-- httpBasic(...) for MockMvc requests -->
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-security-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <!--
+                The therapi-runtime-javadoc-scribe annotation processor saves the
+                Javadoc comments of the classes of the web package as class path
+                resources (e.g., PlayController__Javadoc.json), so they can be
+                read at runtime.
+            -->
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-compiler-plugin</artifactId>
+                <configuration>
+                    <annotationProcessorPaths>
+                        <path>
+                            <groupId>com.github.therapi</groupId>
+                            <artifactId>therapi-runtime-javadoc-scribe</artifactId>
+                            <version>${therapi.version}</version>
+                        </path>
+                    </annotationProcessorPaths>
+                    <compilerArgs>
+                        <arg>-Ajavadoc.packages=hu.unideb.inf.shakespeare.web</arg>
+                    </compilerArgs>
+                </configuration>
+            </plugin>
+            <!--
+                "mvn verify" saves the OpenAPI description into openapi/openapi.json
+                and openapi/openapi.yaml: spring-boot:start starts the application
+                (on port 8080) before the integration-test phase, springdoc:generate
+                downloads the description, and spring-boot:stop stops the application.
+            -->
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <id>start-for-openapi</id>
+                        <goals>
+                            <goal>start</goal>
+                        </goals>
+                    </execution>
+                    <execution>
+                        <id>stop-after-openapi</id>
+                        <goals>
+                            <goal>stop</goal>
+                        </goals>
+                    </execution>
+                </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.springdoc</groupId>
+                <artifactId>springdoc-openapi-maven-plugin</artifactId>
+                <version>${springdoc-maven-plugin.version}</version>
+                <configuration>
+                    <outputDir>${project.basedir}/openapi</outputDir>
+                    <failOnError>true</failOnError>
+                </configuration>
+                <executions>
+                    <execution>
+                        <id>openapi-json</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <apiDocsUrl>http://localhost:8080/v3/api-docs</apiDocsUrl>
+                            <outputFileName>openapi.json</outputFileName>
+                        </configuration>
+                    </execution>
+                    <execution>
+                        <id>openapi-yaml</id>
+                        <goals>
+                            <goal>generate</goal>
+                        </goals>
+                        <configuration>
+                            <apiDocsUrl>http://localhost:8080/v3/api-docs.yaml</apiDocsUrl>
+                            <outputFileName>openapi.yaml</outputFileName>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
